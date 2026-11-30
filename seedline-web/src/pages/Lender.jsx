@@ -21,7 +21,6 @@ const TIP = {
 export default function Lender() {
   const opts = useAsync(getOptions, []);
   const [f, setF] = useState({ zone: '', sector: '', size: '' });
-  const [filtersOpen, setFiltersOpen] = useState(true);
   const [all, setAll] = useState(false);
   const [sel, setSel] = useState(null);
   const seg = useAsync(() => getSegments(f), [f.zone, f.sector, f.size]);
@@ -49,11 +48,11 @@ export default function Lender() {
   const setFilter = (k) => (e) => { setF((p) => ({ ...p, [k]: e.target.value })); setAll(false); };
   const reset = () => { setF({ zone: '', sector: '', size: '' }); setAll(false); };
 
-  const filterSelect = (k, label, list) => (
-    <div className="field">
-      <label htmlFor={`flt-${k}`}>{label}</label>
-      <select id={`flt-${k}`} className="input" value={f[k]} onChange={setFilter(k)}>
-        <option value="">All</option>
+  const filterSelect = (k, label, all, list) => (
+    <div className="chip">
+      <label className="sr" htmlFor={`flt-${k}`}>{label}</label>
+      <select id={`flt-${k}`} className={`input chip-select${f[k] ? ' on' : ''}`} value={f[k]} onChange={setFilter(k)}>
+        <option value="">{all}</option>
         {list.map((x) => <option key={x} value={x}>{x}</option>)}
       </select>
     </div>
@@ -139,30 +138,21 @@ export default function Lender() {
 
   return (
     <div className="stack">
-      <section className="card">
-        <div className="filter-bar">
-          <button
-            type="button" className="btn" aria-expanded={filtersOpen} aria-controls="filters"
-            onClick={() => setFiltersOpen((o) => !o)}
-          >
-            {filtersOpen ? 'Hide filters' : 'Show filters'}{active ? ` (${active} active)` : ''}
-          </button>
-          {active > 0 && <button type="button" className="btn btn-quiet" onClick={reset}>Clear filters</button>}
-        </div>
-        <div id="filters" className={`collapse${filtersOpen ? ' open' : ''}`}>
-          <div>
-            {opts.loading && <div className="filters"><Skeleton h={44} /><Skeleton h={44} /><Skeleton h={44} /></div>}
-            {opts.error && <ErrorState bare message={opts.error.message} onRetry={opts.reload} />}
-            {opts.data && (
-              <div className="filters">
-                {filterSelect('zone', 'Zone', opts.data.zones)}
-                {filterSelect('sector', 'Sector', opts.data.sectors)}
-                {filterSelect('size', 'Size', opts.data.size_bands)}
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
+      <div className="filter-row" role="group" aria-label="Filter segments">
+        <span className="muted small">Filter</span>
+        {opts.loading && <><Skeleton h={36} w={130} /><Skeleton h={36} w={130} /><Skeleton h={36} w={130} /></>}
+        {opts.error && (
+          <span className="small">Filters unavailable. <button type="button" className="btn btn-quiet" onClick={opts.reload}>Retry</button></span>
+        )}
+        {opts.data && (
+          <>
+            {filterSelect('zone', 'Zone', 'All zones', opts.data.zones)}
+            {filterSelect('sector', 'Sector', 'All sectors', opts.data.sectors)}
+            {filterSelect('size', 'Size', 'All sizes', opts.data.size_bands)}
+          </>
+        )}
+        {active > 0 && <button type="button" className="btn btn-quiet" onClick={reset}>Clear</button>}
+      </div>
       {strip}
       {table}
       <section className="card">

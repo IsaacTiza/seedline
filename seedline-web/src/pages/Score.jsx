@@ -12,8 +12,8 @@ import { ErrorState, EmptyState } from '../components/ErrorState.jsx';
 // The form is built from GET /options `features`, so labels, ranges and defaults come from the backend.
 const GROUPS = [
   { title: 'Location and sector', names: ['zone', 'state', 'sector'] },
-  { title: 'Business', names: ['firm_age', 'employees', 'asset_value_ngn', 'monthly_salary_bill_ngn', 'premises_length_m', 'premises_width_m'] },
   { title: 'Owner', names: ['owner_age', 'owner_experience_years', 'owner_education', 'owner_female'] },
+  { title: 'Business', names: ['firm_age', 'employees', 'asset_value_ngn', 'monthly_salary_bill_ngn', 'premises_length_m', 'premises_width_m'] },
   { title: 'Energy and equipment', names: ['n_appliances', 'high_power_machinery', 'grid_connected', 'generator_use', 'solar_use', 'outage_days_per_month', 'grid_hours_per_day', 'monthly_energy_spend_ngn'] },
 ];
 const GRID_ONLY = ['outage_days_per_month', 'grid_hours_per_day'];
@@ -98,8 +98,14 @@ export default function Score() {
   const loading = res.status === 'loading';
 
   useEffect(() => {
-    if (res.status === 'loading' && window.innerWidth < 1180) {
-      document.getElementById('result')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (res.status === 'loading') {
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const main = document.getElementById('main');
+      const target = document.getElementById('result');
+      if (main && target) {
+        const top = main.scrollTop + target.getBoundingClientRect().top - main.getBoundingClientRect().top - 8;
+        main.scrollTo({ top: Math.max(0, top), behavior: calm ? 'auto' : 'smooth' });
+      }
     }
   }, [res.status]);
 
@@ -177,23 +183,25 @@ export default function Score() {
     const groups = GROUPS.map((g, i) => ({ ...g, names: i === GROUPS.length - 1 ? [...g.names, ...extra] : g.names }));
     form = (
       <form className="card form" onSubmit={run} noValidate aria-busy={loading}>
-        <div className="form-head">
-          <h2>Business details</h2>
-          <button type="button" className="btn btn-quiet" onClick={fill}>Use example firm</button>
-        </div>
+        <h2>Business details</h2>
+        <div className="fgroups">
         {groups.map((g) => {
           const items = g.names.map((n) => byName[n]).filter((x) => x && visible(x.name));
           const fields = items.filter((x) => x.type !== 'boolean'), toggles = items.filter((x) => x.type === 'boolean');
           if (!items.length) return null;
           return (
-            <fieldset key={g.title} className="fgroup" style={{ border: 0, padding: 0, margin: '0 0 16px', minWidth: 0 }}>
+            <fieldset key={g.title} className="fgroup">
               <legend className="muted small" style={{ padding: 0, marginBottom: 8, fontWeight: 600 }}>{g.title}</legend>
               {fields.length > 0 && <div className="form-grid">{fields.map(control)}</div>}
               {toggles.length > 0 && <div className="toggles" style={{ marginTop: fields.length ? 12 : 0 }}>{toggles.map(control)}</div>}
             </fieldset>
           );
         })}
-        <button type="submit" className="btn btn-primary" disabled={loading}>{loading ? 'Scoring...' : 'Score business'}</button>
+        </div>
+        <div className="form-foot">
+          <button type="submit" className="btn btn-primary" disabled={loading}>{loading ? 'Scoring...' : 'Score business'}</button>
+          <button type="button" className="btn btn-quiet" onClick={fill} disabled={loading}>Fill with example firm</button>
+        </div>
       </form>
     );
   }
@@ -204,16 +212,17 @@ export default function Score() {
       <EmptyState
         title="Score a business"
         text="Enter the business details and press Score business. You get its likelihood of holding a formal bank account, an energy efficiency score (proxy) and a product to offer."
-        action={<button type="button" className="btn btn-primary" disabled={!opts.data} onClick={fill}>Fill with example firm</button>}
       />
     );
   } else if (loading) {
     result = (
-      <>
+      <div className="result-grid">
         <div className="card"><CardSkeleton lines={4} /></div>
-        <div className="card"><CardSkeleton lines={2} /></div>
-        <div className="card"><CardSkeleton lines={5} /></div>
-      </>
+        <div className="stack">
+          <div className="card"><CardSkeleton lines={2} /></div>
+          <div className="card"><CardSkeleton lines={5} /></div>
+        </div>
+      </div>
     );
   } else if (res.status === 'error') {
     result = <ErrorState message={res.error} onRetry={() => run()} />;
@@ -226,7 +235,7 @@ export default function Score() {
     const eff = Number(d.resource_efficiency_score);
     const pe = Number(peer.zone_avg_efficiency);
     result = (
-      <>
+      <div className="result-grid">
         <section className="card hero">
           <p className="muted">Likelihood of a formal bank account</p>
           <div className="hero-num">{Math.round(d.access_probability * 100)}<span>%</span></div>
@@ -235,6 +244,7 @@ export default function Score() {
           <p className="hero-sub">{prod.reason}</p>
           <div><button type="button" className="btn-pill" onClick={() => setHow(true)}>How is this calculated?</button></div>
         </section>
+        <div className="stack">
         <KpiStrip
           items={[
             { label: 'Bank-account likelihood', value: pc(d.access_probability), pct: d.access_probability },
@@ -261,18 +271,17 @@ export default function Score() {
             </ul>
           )}
         </section>
-      </>
+        </div>
+      </div>
     );
   }
 
   return (
     <div className="stack">
-      <div className="score-grid">
-        <div className="stack">{form}</div>
-        <div id="result" className="stack">
-          {result}
-          <p className="footnote">Based on a 2021 survey of Nigerian small businesses. Bank-account access is a proxy for finance readiness, not a loan decision.</p>
-        </div>
+      {form}
+      <div id="result" className="stack">
+        {result}
+        <p className="footnote">Based on a 2021 survey of Nigerian small businesses. Bank-account access is a proxy for finance readiness, not a loan decision.</p>
       </div>
       {how && (
         <Modal title="How is this calculated?" onClose={() => setHow(false)}>

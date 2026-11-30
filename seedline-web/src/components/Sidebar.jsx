@@ -29,13 +29,13 @@ export default function Sidebar({ open, narrow }) {
             <path d="M7 19c4 0 5-4 7-7s5-3 7-3" stroke="#1A1713" strokeWidth="2.4" fill="none" strokeLinecap="round" />
             <circle cx="21" cy="9" r="2.6" fill="#E0652B" />
           </svg>
-          Seedline
+          <span className="brand-name">Seedline</span>
         </div>
         <nav className="nav" ref={nav}>
           {ITEMS.map((i) => (
-            <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => (isActive ? 'active' : '')}>
+            <NavLink key={i.to} to={i.to} end={i.end} title={open ? undefined : i.label} className={({ isActive }) => (isActive ? 'active' : '')}>
               <Ic d={i.d} />
-              {i.label}
+              <span className="nav-label">{i.label}</span>
             </NavLink>
           ))}
         </nav>
