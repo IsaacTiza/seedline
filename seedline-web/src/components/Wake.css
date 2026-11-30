@@ -1,0 +1,6 @@
+.wake { display: flex; align-items: center; gap: 12px; padding: 10px 20px; background: var(--amber); color: var(--ink); font-size: 14px; line-height: 1.4; }
+.wake-text { margin: 0; flex: 1; }
+.wake-time { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wake-spin { flex: none; width: 16px; height: 16px; border: 2px solid rgba(26, 23, 19, .25); border-top-color: var(--ink); border-radius: 50%; animation: wake-rot 900ms linear infinite; }
+@keyframes wake-rot { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .wake-spin { animation: none; } }
