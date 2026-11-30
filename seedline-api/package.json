@@ -1,0 +1,20 @@
+{
+  "name": "seedline-api",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Seedline backend: formal finance access (bank account) likelihood, energy efficiency score (proxy) and lending segments for Nigerian SMEs",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "setup": "node scripts/setup.js",
+    "compare": "node scripts/compare.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "mongodb": "^6.10.0"
+  }
+}
