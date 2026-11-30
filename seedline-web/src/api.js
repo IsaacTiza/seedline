@@ -17,6 +17,32 @@ export const demoStore = {
   get: () => demo,
 };
 
+// SLOW-START (free hosts sleep): true while any request has been pending for a few seconds,
+// so the UI can tell the user the server is waking up and they should just wait.
+let waking = false;
+const wsubs = new Set();
+function setWaking(v) {
+  if (v !== waking) { waking = v; wsubs.forEach((f) => f()); }
+}
+export const wakeStore = {
+  subscribe: (f) => { wsubs.add(f); return () => wsubs.delete(f); },
+  get: () => waking,
+};
+const SLOW_AFTER_MS = 4000;   // show the banner if a request is still pending after this
+const MAX_WAIT_MS = 90000;    // keep retrying a sleeping server for up to this long
+const RETRY_EVERY_MS = 4000;
+const CAN_SLEEP = !/localhost|127\.0\.0\.1/.test(BASE) && !MOCK; // only hosted backends sleep
+let pending = 0;
+let slowTimer = null;
+function begin() {
+  pending += 1;
+  if (pending === 1) slowTimer = setTimeout(() => setWaking(true), SLOW_AFTER_MS);
+}
+function end() {
+  pending = Math.max(0, pending - 1);
+  if (pending === 0) { clearTimeout(slowTimer); slowTimer = null; setWaking(false); }
+}
+
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function mock(fn) {
   await wait(350);
@@ -26,24 +52,37 @@ async function mock(fn) {
 }
 
 async function http(path, body) {
-  let res;
+  const started = Date.now();
+  const canRetry = () => CAN_SLEEP && Date.now() - started < MAX_WAIT_MS;
+  begin();
   try {
-    res = await fetch(BASE + path, body
-      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
-      : undefined);
-  } catch {
-    throw new Error(`Cannot reach the API at ${BASE}. Check that the backend is running, then retry.`);
+    for (;;) {
+      let res;
+      try {
+        res = await fetch(BASE + path, body
+          ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+          : undefined);
+      } catch {
+        // A sleeping Render service often drops the first request: keep trying quietly.
+        if (canRetry()) { await wait(RETRY_EVERY_MS); continue; }
+        throw new Error(`Cannot reach the API at ${BASE}. Check that the backend is running, then retry.`);
+      }
+      // The host's proxy answers 502/503/504 while the service is still booting.
+      if ([502, 503, 504].includes(res.status) && canRetry()) { await wait(RETRY_EVERY_MS); continue; }
+      if (!res.ok) {
+        let m = '', fields = null;
+        try { const j = await res.json(); m = j.error || j.message || ''; fields = j.fields || null; } catch { /* no body */ }
+        const err = new Error(m || `The API returned an error (${res.status}).`);
+        err.status = res.status;
+        err.fields = fields && Object.keys(fields).length ? fields : null; // per-field messages from HTTP 400
+        throw err;
+      }
+      flag(res.headers.get('x-demo-data') === 'true'); // backend marks synthetic demo data
+      return res.json();
+    }
+  } finally {
+    end();
   }
-  if (!res.ok) {
-    let m = '', fields = null;
-    try { const j = await res.json(); m = j.error || j.message || ''; fields = j.fields || null; } catch { /* no body */ }
-    const err = new Error(m || `The API returned an error (${res.status}).`);
-    err.status = res.status;
-    err.fields = fields && Object.keys(fields).length ? fields : null; // per-field messages from HTTP 400
-    throw err;
-  }
-  flag(res.headers.get('x-demo-data') === 'true'); // backend marks synthetic demo data
-  return res.json();
 }
 
 const qs = (p) => {
