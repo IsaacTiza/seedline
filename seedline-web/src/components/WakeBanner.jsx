@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { wakeStore } from '../api.js';
-import './wake.css';
+import './Wake.css';
 
 // Shown when the (free) backend is waking up. Tells the user nothing is wrong and to wait.
 export default function WakeBanner() {
