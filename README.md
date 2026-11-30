@@ -11,7 +11,7 @@ Seedline predicts how likely a Nigerian small business is to have formal finance
 > **It is NOT broken. Please do NOT close the tab and do NOT keep refreshing.**
 > Count to 60, grab some water, and the full dashboard will appear. After that, every click is instant.
 
-**Live demo:** `<ADD VERCEL URL>`  |  **API health check:** `<ADD RENDER URL>/health`
+**Live demo:** `https://seedline-puce.vercel.app`  |  **API health check:** `https://seedline-api.onrender.com/health`
 
 ---
 
@@ -90,7 +90,7 @@ Tests: `npm test`. Retrain on a new survey: `npm run setup` (one command).
 
 ## Team
 
-Team 276, 10Alytics Global Hackathon 2026, Finance Track. Isaac Adzape (team lead, full-stack), Adigun Boluwatife Aisha, Ivy Mwatok Imoh (data analysis).
+Team 276, 10Alytics Global Hackathon 2026, Finance Track. Isaac Adzape (team lead, full-stack developer) and Adigun Boluwatife Aisha (data analyst).
 
 ## License and attribution
 
