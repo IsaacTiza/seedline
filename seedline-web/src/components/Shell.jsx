@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar.jsx';
 import TopBar from './TopBar.jsx';
+import WakeBanner from './WakeBanner.jsx';
 import { getMetrics } from '../api.js';
 
 const Q = '(max-width:1023.98px)';
@@ -49,6 +50,7 @@ export default function Shell({ children }) {
       <Sidebar open={open} narrow={narrow} />
       <div className="content">
         <TopBar open={open} onToggle={toggle} />
+        <WakeBanner />
         <main className="main" id="main" ref={mainRef}>{children}</main>
       </div>
     </div>
